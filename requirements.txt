@@ -1,0 +1,13 @@
+livekit-api
+langchain>=1.0,<2.0
+langchain-groq
+langgraph>=1.0,<2.0
+langchain-tavily>=0.2.0
+langsmith
+groq
+python-dotenv
+fastapi
+uvicorn[standard]
+python-multipart
+tavily-python
+livekit-agents[groq,silero,turn-detector,mcp]==1.9.2

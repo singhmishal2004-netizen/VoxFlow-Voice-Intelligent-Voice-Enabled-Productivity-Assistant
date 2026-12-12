@@ -1,0 +1,105 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+# ==============================
+# LIVEKIT CONFIGURATION
+# ==============================
+
+LIVEKIT_URL = os.getenv("LIVEKIT_URL")
+LIVEKIT_API_KEY = os.getenv("LIVEKIT_API_KEY")
+LIVEKIT_API_SECRET = os.getenv("LIVEKIT_API_SECRET")
+
+
+# ==============================
+# API KEYS
+# ==============================
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
+NOTION_API_KEY = os.getenv("NOTION_API_KEY")
+LANGSMITH_API_KEY = os.getenv("LANGSMITH_API_KEY")
+
+
+# ==============================
+# MODEL CONFIGURATION
+# ==============================
+
+LLM_MODEL = "openai/gpt-oss-120b"
+
+STT_MODEL = "deepgram/nova-3"
+STT_LANGUAGE = "en-IN"
+STT_KEYTERMS = [
+    "Agentic AI",
+    "Artificial Intelligence",
+    "LangChain",
+    "LangGraph",
+    "LiveKit",
+    "VoxFlow",
+    "Tavily",
+    "Groq",
+    "Notion",
+    "Gmail",
+    "MCP",
+    "RAG",
+    "LLMOps"
+]
+
+TTS_MODEL = "cartesia/sonic-3"
+TTS_VOICE = "9626c31c-bec5-4cca-baa8-f8ba9e84c8bc"
+
+AGENT_NAME = "VoxFlow"
+TEMPERATURE = 0.2
+
+# Token optimization
+MAX_COMPLETION_TOKENS = 512
+REASONING_EFFORT = "low"
+MAX_HISTORY_ITEMS = 8
+
+# Tavily search configuration
+
+MAX_SEARCH_RESULTS = 2
+MAX_CONTENT_LENGTH = 400
+SEARCH_DEPTH = "basic"
+SEARCH_TIMEOUT = 15
+
+# Voice pipeline configuration
+
+MAX_TOOL_STEPS = 3
+
+ALLOW_INTERRUPTIONS = True
+
+MIN_ENDPOINTING_DELAY = 0.5
+MAX_ENDPOINTING_DELAY = 3.0
+
+PREEMPTIVE_GENERATION = False
+
+# Notion MCP configuration
+
+NOTION_ALLOWED_TOOLS = [
+    "API-post-search",
+    "API-retrieve-a-page",
+    "API-get-block-children",
+    "API-retrieve-page-markdown"
+]
+
+MCP_TIMEOUT = 30
+MAX_MCP_RESULT_CHARS = 2000
+
+# ==============================
+# CONFIGURATION VALIDATION
+# ==============================
+
+def validate_config():
+    required_keys = {
+        "LIVEKIT_URL": LIVEKIT_URL,
+        "LIVEKIT_API_KEY": LIVEKIT_API_KEY,
+        "LIVEKIT_API_SECRET": LIVEKIT_API_SECRET,
+        "GROQ_API_KEY": GROQ_API_KEY
+    }
+
+    for key, value in required_keys.items():
+        if not value or not value.strip():
+            raise ValueError(f"Missing environment variable: {key}")
