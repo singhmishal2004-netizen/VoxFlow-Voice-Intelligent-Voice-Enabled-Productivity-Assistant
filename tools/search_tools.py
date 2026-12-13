@@ -1,4 +1,5 @@
 import logging
+from typing import Literal
 
 from tavily import AsyncTavilyClient
 from livekit.agents import function_tool
@@ -15,14 +16,20 @@ logger = logging.getLogger(__name__)
 
 
 @function_tool
-async def web_search(query: str) -> str:
+async def web_search(
+    query: str,
+    time_range: Literal[
+        "day", "week", "month", "year"
+    ] | None = None
+) -> str:
     """
-    Search the internet for current information,
-    recent news, updated facts and information
-    that requires external verification.
+    Search the internet for information.
 
     Args:
-        query: A concise and specific search query.
+        query: Concise search query.
+        time_range: Use day for today's information,
+            week for recent events, month for recent
+            developments, and None for general searches.
     """
 
     if not TAVILY_API_KEY:
@@ -46,6 +53,7 @@ async def web_search(query: str) -> str:
             include_answer=False,
             include_images=False,
             auto_parameters=False,
+            time_range=time_range,
             timeout=SEARCH_TIMEOUT
         )
 

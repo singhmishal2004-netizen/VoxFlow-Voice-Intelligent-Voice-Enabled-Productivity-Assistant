@@ -1,10 +1,24 @@
+import asyncio
 import logging
+import shutil
+from pathlib import Path
 
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
 from livekit.agents import mcp
 
 from core.config import (
+    GMAIL_ALLOWED_TOOLS,
+    GMAIL_CLIENT_ID,
+    GMAIL_CLIENT_SECRET,
+    GMAIL_MCP_URL,
+    GMAIL_REFRESH_TOKEN,
+    GMAIL_SCOPES,
+    GMAIL_TOKEN_URI,
     MCP_TIMEOUT,
-    MAX_MCP_RESULT_CHARS
+    MAX_MCP_RESULT_CHARS,
+    NOTION_ALLOWED_TOOLS,
+    NOTION_API_KEY
 )
 
 logger = logging.getLogger(__name__)
@@ -107,3 +121,146 @@ def create_http_toolset(
         id=server_id,
         mcp_server=server
     )
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def create_notion_toolset():
+
+    if not NOTION_API_KEY:
+        raise ValueError("NOTION_API_KEY is missing.")
+
+    node_path = shutil.which("node")
+
+    if not node_path:
+        raise RuntimeError("Node.js is not installed.")
+
+    server_path = (
+        PROJECT_ROOT
+        / "node_modules"
+        / "@notionhq"
+        / "notion-mcp-server"
+        / "bin"
+        / "cli.mjs"
+    )
+
+    if not server_path.exists():
+        raise FileNotFoundError(
+            "Notion MCP server is not installed."
+        )
+
+    return create_stdio_toolset(
+        server_id="notion",
+        command=node_path,
+        args=[str(server_path)],
+        env={
+            "NOTION_TOKEN": NOTION_API_KEY.strip()
+        },
+        allowed_tools=NOTION_ALLOWED_TOOLS
+    )
+
+
+def get_gmail_access_token():
+    """Generate an access token using the refresh token."""
+
+    if not all([
+        GMAIL_CLIENT_ID,
+        GMAIL_CLIENT_SECRET,
+        GMAIL_REFRESH_TOKEN,
+        GMAIL_TOKEN_URI
+    ]):
+        raise ValueError("Gmail OAuth credentials are missing.")
+
+    credentials = Credentials(
+        token=None,
+        refresh_token=GMAIL_REFRESH_TOKEN,
+        token_uri=GMAIL_TOKEN_URI,
+        client_id=GMAIL_CLIENT_ID,
+        client_secret=GMAIL_CLIENT_SECRET,
+        scopes=GMAIL_SCOPES
+    )
+
+    credentials.refresh(Request())
+
+    return credentials.token
+
+
+async def create_gmail_toolset():
+    """Connect to Google's official Gmail MCP server."""
+
+    access_token = await asyncio.to_thread(
+        get_gmail_access_token
+    )
+
+    return create_http_toolset(
+        server_id="gmail",
+        url=GMAIL_MCP_URL,
+        allowed_tools=GMAIL_ALLOWED_TOOLS,
+        headers={
+            "Authorization": f"Bearer {access_token}"
+        }
+    )
+
+
+async def get_mcp_toolsets():
+    """Initialize all configured MCP toolsets."""
+
+    toolsets = []
+
+    try:
+        notion = create_notion_toolset()
+        toolsets.append(notion)
+
+        logger.info("Notion MCP configured")
+
+    except Exception as e:
+        logger.warning(
+            "Notion unavailable: %s",
+            type(e).__name__
+        )
+
+    try:
+        gmail = await create_gmail_toolset()
+        toolsets.append(gmail)
+
+        logger.info("Gmail MCP configured")
+
+    except Exception as e:
+        logger.warning(
+            "Gmail unavailable: %s",
+            type(e).__name__
+        )
+
+    return toolsets
+
+
+async def test_mcp_connections():
+
+    toolsets = await get_mcp_toolsets()
+
+    for toolset in toolsets:
+
+        try:
+            await toolset.setup()
+
+            print(f"\n{toolset.id} MCP connected")
+
+            if not toolset.tools:
+                print("No permitted tools discovered.")
+
+            for tool in toolset.tools:
+                print(f" - {tool.id}")
+
+        except Exception as e:
+            print(
+                f"{toolset.id} connection failed: "
+                f"{type(e).__name__}"
+            )
+
+        finally:
+            await toolset.aclose()
+
+
+if __name__ == "__main__":
+    asyncio.run(test_mcp_connections())

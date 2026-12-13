@@ -1,7 +1,12 @@
-from livekit.agents import inference
+from livekit.agents import inference, llm
 from livekit.plugins import groq
 
 from core.config import (
+    GROQ_API_KEY,
+    FALLBACK_LLM_MODEL,
+    FALLBACK_REASONING_EFFORT,
+    LLM_ATTEMPT_TIMEOUT,
+    LLM_MAX_RETRIES,
     LLM_MODEL,
     STT_MODEL,
     STT_LANGUAGE,
@@ -16,11 +21,30 @@ from core.config import (
 
 def get_llm():
     """Initialize Groq LLM with token optimization."""
-    return groq.LLM(
+    primary_llm = groq.LLM(
+        api_key=GROQ_API_KEY,
         model=LLM_MODEL,
         temperature=TEMPERATURE,
         max_completion_tokens=MAX_COMPLETION_TOKENS,
         reasoning_effort=REASONING_EFFORT
+    )
+
+    fallback_llm = groq.LLM(
+        api_key=GROQ_API_KEY,
+        model=FALLBACK_LLM_MODEL,
+        temperature=TEMPERATURE,
+        max_completion_tokens=MAX_COMPLETION_TOKENS,
+        reasoning_effort=FALLBACK_REASONING_EFFORT
+    )
+
+    return llm.FallbackAdapter(
+        llm=[
+            primary_llm,
+            fallback_llm
+        ],
+        attempt_timeout=LLM_ATTEMPT_TIMEOUT,
+        max_retry_per_llm=LLM_MAX_RETRIES,
+        retry_on_chunk_sent=False
     )
 
 

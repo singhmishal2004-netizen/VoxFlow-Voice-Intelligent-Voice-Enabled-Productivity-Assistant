@@ -9,10 +9,17 @@ from livekit.agents import (
 from core.config import validate_config
 from core.voice_pipeline import create_session
 from agents.voice_agent import VoxFlowAgent
+from tools.mcp_client import get_mcp_toolsets
 
 
 # Basic logging
 logging.basicConfig(level=logging.INFO)
+logging.getLogger("groq").setLevel(logging.WARNING)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+logging.getLogger("httpx2").setLevel(logging.WARNING)
+logging.getLogger("httpcore2").setLevel(logging.WARNING)
+
 logger = logging.getLogger("VoxFlow")
 
 
@@ -29,8 +36,13 @@ async def entrypoint(ctx: JobContext):
     # Create voice pipeline
     session = create_session()
 
+    # Initialize configured MCP toolsets
+    mcp_toolsets = await get_mcp_toolsets()
+
     # Initialize voice agent
-    agent = VoxFlowAgent()
+    agent = VoxFlowAgent(
+        mcp_toolsets=mcp_toolsets
+    )
 
     # Start the session
     await session.start(
